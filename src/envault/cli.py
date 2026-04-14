@@ -1,0 +1,114 @@
+"""Click CLI for envault."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import click
+import yaml
+
+from envault import __version__
+from envault.backends import create_backend
+from envault.config import DEFAULT_MANIFEST, load_manifest
+from envault.fmt import env_line
+from envault.runner import TransientEnv
+
+
+@click.group()
+@click.version_option(__version__, prog_name="envault")
+def cli() -> None:
+    """Pull secrets from LastPass or macOS Keychain into .env files."""
+
+
+@cli.command()
+@click.option("-f", "--file", "manifest", default=DEFAULT_MANIFEST, help="Manifest path.")
+def init(manifest: str) -> None:
+    """Interactively scaffold an envault.yaml manifest."""
+    backend = click.prompt("Backend", type=click.Choice(["lastpass", "keychain"]))
+    entry = click.prompt("Entry / service prefix")
+    raw = click.prompt("Secret names (comma-separated)")
+    secrets = [s.strip() for s in raw.split(",") if s.strip()]
+    data: dict = {"backend": backend, "entry": entry, "secrets": secrets}
+    defaults_raw = click.prompt("Defaults as KEY=VAL,... (blank to skip)", default="")
+    if defaults_raw.strip():
+        defaults: dict[str, str] = {}
+        for pair in defaults_raw.split(","):
+            k, _, v = pair.partition("=")
+            defaults[k.strip()] = v.strip()
+        data["defaults"] = defaults
+    Path(manifest).write_text(yaml.dump(data, sort_keys=False))
+    click.echo(f"Wrote {manifest}")
+
+
+@cli.command(name="env")
+@click.option("-f", "--file", "manifest", default=DEFAULT_MANIFEST, help="Manifest path.")
+def env_cmd(manifest: str) -> None:
+    """Print KEY=VALUE lines to stdout."""
+    cfg = load_manifest(manifest)
+    backend = create_backend(cfg.backend, cfg.entry)
+    secrets = backend.get_many(cfg.secrets)
+    merged = {**cfg.defaults, **secrets}
+    for k, v in merged.items():
+        click.echo(env_line(k, v))
+
+
+@cli.command()
+@click.option("-f", "--file", "manifest", default=DEFAULT_MANIFEST, help="Manifest path.")
+@click.argument("key")
+def get(manifest: str, key: str) -> None:
+    """Retrieve a single secret."""
+    cfg = load_manifest(manifest)
+    backend = create_backend(cfg.backend, cfg.entry)
+    try:
+        value = backend.get(key)
+    except KeyError:
+        click.echo(f"Secret not found: {key}", err=True)
+        raise SystemExit(1)
+    click.echo(value)
+
+
+@cli.command(name="set")
+@click.option("-f", "--file", "manifest", default=DEFAULT_MANIFEST, help="Manifest path.")
+@click.argument("key")
+@click.argument("value")
+def set_cmd(manifest: str, key: str, value: str) -> None:
+    """Store a secret in the configured backend."""
+    cfg = load_manifest(manifest)
+    backend = create_backend(cfg.backend, cfg.entry)
+    backend.set(key, value)
+    click.echo(f"Stored {key}")
+
+
+@cli.command(context_settings={"ignore_unknown_options": True})
+@click.option("-f", "--file", "manifest", default=DEFAULT_MANIFEST, help="Manifest path.")
+@click.argument("command", nargs=-1, type=click.UNPROCESSED)
+def exec(manifest: str, command: tuple[str, ...]) -> None:
+    """Run a command with secrets injected as env vars."""
+    if not command:
+        click.echo("Usage: envault exec -- <command>", err=True)
+        raise SystemExit(1)
+    cfg = load_manifest(manifest)
+    backend = create_backend(cfg.backend, cfg.entry)
+    secrets = backend.get_many(cfg.secrets)
+    merged = {**cfg.defaults, **secrets}
+    env = {**os.environ, **merged}
+    result = subprocess.run(list(command), env=env)
+    raise SystemExit(result.returncode)
+
+
+@cli.command()
+@click.option("-f", "--file", "manifest", default=DEFAULT_MANIFEST, help="Manifest path.")
+@click.option("--env-file", default=".env", help="Transient .env file path.")
+@click.argument("compose_args", nargs=-1, type=click.UNPROCESSED)
+def run(manifest: str, env_file: str, compose_args: tuple[str, ...]) -> None:
+    """Write transient .env, run docker-compose up, cleanup on exit."""
+    cfg = load_manifest(manifest)
+    backend = create_backend(cfg.backend, cfg.entry)
+    secrets = backend.get_many(cfg.secrets)
+    merged = {**cfg.defaults, **secrets}
+    with TransientEnv(merged, path=env_file):
+        result = subprocess.run(["docker-compose", "up", *compose_args])
+    raise SystemExit(result.returncode)
