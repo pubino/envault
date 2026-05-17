@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from envault.config import Manifest, load_manifest
+from envault.config import load_manifest
 
 
 def test_load_valid(manifest_path: Path) -> None:

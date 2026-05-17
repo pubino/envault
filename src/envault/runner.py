@@ -7,6 +7,7 @@ import signal
 import subprocess
 from pathlib import Path
 from types import TracebackType
+from typing import Any
 
 from envault.fmt import env_line
 
@@ -25,7 +26,7 @@ class TransientEnv:
     def __init__(self, secrets: dict[str, str], path: str | Path = ".env") -> None:
         self.secrets = secrets
         self.path = Path(path)
-        self._prev_handlers: dict[int, object] = {}
+        self._prev_handlers: dict[int, Any] = {}
 
     def _write(self) -> None:
         content = "\n".join(env_line(k, v) for k, v in self.secrets.items()) + "\n"

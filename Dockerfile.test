@@ -8,4 +8,4 @@ COPY tests/ tests/
 
 RUN pip install --no-cache-dir ".[test]"
 
-CMD ["pytest", "-v", "--tb=short", "--cov=envault", "--cov-report=term-missing"]
+CMD ["sh", "-c", "ruff check . && mypy src tests && pytest -v --tb=short --cov=envault --cov-report=term-missing"]
