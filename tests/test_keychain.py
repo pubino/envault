@@ -57,9 +57,11 @@ class TestSet:
         mock_run.return_value = _run_ok()
         kc.set("SECRET_KEY", "val")
         args = mock_run.call_args[0][0]
+        kwargs = mock_run.call_args[1]
         assert "-U" in args
         assert "myapp/SECRET_KEY" in args
-        assert "val" in args
+        assert "-w" in args
+        assert kwargs["input"] == "val"
 
 
 class TestGetMany:

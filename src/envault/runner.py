@@ -30,8 +30,10 @@ class TransientEnv:
 
     def _write(self) -> None:
         content = "\n".join(env_line(k, v) for k, v in self.secrets.items()) + "\n"
-        self.path.write_text(content)
-        os.chmod(self.path, 0o600)
+        # Open with 0o600 (owner read/write only) from the start
+        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(content)
 
     def _cleanup(self) -> None:
         if self.path.exists():
@@ -42,10 +44,10 @@ class TransientEnv:
         raise SystemExit(128 + signum)
 
     def __enter__(self) -> Path:
-        self._write()
         for sig in (signal.SIGINT, signal.SIGTERM):
             self._prev_handlers[sig] = signal.getsignal(sig)
             signal.signal(sig, self._signal_handler)
+        self._write()
         return self.path
 
     def __exit__(
