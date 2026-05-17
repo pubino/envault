@@ -12,22 +12,24 @@ pip install -e ".[test]"
 
 ## Quick Start
 
-1. Create a manifest:
-   ```bash
-   envault init
-   ```
+1. **Initialize:** `envault init` (creates an auto-documented `envault.yaml`).
+2. **Inject:** `envault exec -- python app.py` (secrets as env vars).
+3. **Containerize:** `envault run` (writes transient `.env` and runs `docker-compose up`).
 
-2. Retrieve secrets:
-   ```bash
-   envault env              # print KEY=VALUE to stdout
-   envault get SECRET_KEY   # single value
-   ```
+## Daily Workflow
 
-3. Run with secrets:
-   ```bash
-   envault exec -- python app.py      # inject into env
-   envault run                        # transient .env + docker-compose up
-   ```
+- **Shell Injection:** Use `exec` for one-off commands.
+  ```bash
+  envault exec -- terraform apply
+  ```
+- **Transient Files:** Use `run` for tools that require a `.env` file on disk. It cleans up automatically.
+  ```bash
+  envault run -- ./deploy-script.sh
+  ```
+- **Manage Secrets:**
+  - `envault set KEY VALUE` to store.
+  - `envault get KEY` to peek.
+  - `envault env` to list all.
 
 ## Manifest (`envault.yaml`)
 
