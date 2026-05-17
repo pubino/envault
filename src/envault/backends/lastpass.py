@@ -16,13 +16,16 @@ class LastPassBackend:
     # helpers
     # ------------------------------------------------------------------
 
-    @staticmethod
-    def _check_logged_in() -> None:
-        result = subprocess.run(
-            ["lpass", "status"],
+    def _run(self, args: list[str], input: str | None = None) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            args,
+            input=input,
             capture_output=True,
             text=True,
         )
+
+    def _check_logged_in(self) -> None:
+        result = self._run(["lpass", "status"])
         if result.returncode != 0:
             raise RuntimeError(
                 "Not logged in to LastPass. Run `lpass login <email>` first."
@@ -34,11 +37,7 @@ class LastPassBackend:
 
     def get(self, key: str) -> str:
         self._check_logged_in()
-        result = subprocess.run(
-            ["lpass", "show", "--field", key, self.entry],
-            capture_output=True,
-            text=True,
-        )
+        result = self._run(["lpass", "show", "--field", key, self.entry])
         if result.returncode != 0:
             raise KeyError(key)
         return result.stdout.strip()
@@ -46,21 +45,14 @@ class LastPassBackend:
     def set(self, key: str, value: str) -> None:
         self._check_logged_in()
         # lpass edit --non-interactive --notes requires piping data
-        subprocess.run(
+        self._run(
             ["lpass", "edit", "--non-interactive", f"--field={key}", self.entry],
             input=value,
-            capture_output=True,
-            text=True,
-            check=True,
         )
 
     def get_many(self, keys: list[str]) -> dict[str, str]:
         self._check_logged_in()
-        result = subprocess.run(
-            ["lpass", "show", "--json", self.entry],
-            capture_output=True,
-            text=True,
-        )
+        result = self._run(["lpass", "show", "--json", self.entry])
         if result.returncode == 0:
             try:
                 records = json.loads(result.stdout)

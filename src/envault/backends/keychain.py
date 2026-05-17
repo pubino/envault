@@ -16,24 +16,30 @@ class KeychainBackend:
     def _service(self, key: str) -> str:
         return f"{self.entry}/{key}"
 
+    def _run(self, args: list[str], input: str | None = None) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            args,
+            input=input,
+            capture_output=True,
+            text=True,
+        )
+
     def get(self, key: str) -> str:
-        result = subprocess.run(
+        result = self._run(
             [
                 "security",
                 "find-generic-password",
                 "-s", self._service(key),
                 "-a", self.ACCOUNT,
                 "-w",
-            ],
-            capture_output=True,
-            text=True,
+            ]
         )
         if result.returncode != 0:
             raise KeyError(key)
         return result.stdout.strip()
 
     def set(self, key: str, value: str) -> None:
-        subprocess.run(
+        self._run(
             [
                 "security",
                 "add-generic-password",
@@ -43,9 +49,6 @@ class KeychainBackend:
                 "-w",
             ],
             input=value,
-            capture_output=True,
-            text=True,
-            check=True,
         )
 
     def get_many(self, keys: list[str]) -> dict[str, str]:
