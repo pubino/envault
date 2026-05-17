@@ -56,7 +56,3 @@ pytest -v
 # or containerized
 docker-compose -f docker-compose.test.yml up --build
 ```
-
-## License
-
-MIT
