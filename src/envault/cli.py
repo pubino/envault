@@ -38,7 +38,10 @@ def init(manifest: str) -> None:
             k, _, v = pair.partition("=")
             defaults[k.strip()] = v.strip()
         data["defaults"] = defaults
-    Path(manifest).write_text(yaml.dump(data, sort_keys=False))
+
+    header = "# envault manifest: https://github.com/pubino/envault\n"
+    content = header + yaml.dump(data, sort_keys=False)
+    Path(manifest).write_text(content)
     click.echo(f"Wrote {manifest}")
 
 
@@ -98,16 +101,19 @@ def exec(manifest: str, command: tuple[str, ...]) -> None:
     raise SystemExit(result.returncode)
 
 
-@cli.command()
+@cli.command(context_settings={"ignore_unknown_options": True})
 @click.option("-f", "--file", "manifest", default=DEFAULT_MANIFEST, help="Manifest path.")
 @click.option("--env-file", default=".env", help="Transient .env file path.")
-@click.argument("compose_args", nargs=-1, type=click.UNPROCESSED)
-def run(manifest: str, env_file: str, compose_args: tuple[str, ...]) -> None:
-    """Write transient .env, run docker-compose up, cleanup on exit."""
+@click.argument("command", nargs=-1, type=click.UNPROCESSED)
+def run(manifest: str, env_file: str, command: tuple[str, ...]) -> None:
+    """Write transient .env, run a command (e.g. docker-compose), cleanup on exit."""
     cfg = load_manifest(manifest)
     backend = create_backend(cfg.backend, cfg.entry)
     secrets = backend.get_many(cfg.secrets)
     merged = {**cfg.defaults, **secrets}
+
+    run_args = list(command) if command else ["docker-compose", "up"]
+
     with TransientEnv(merged, path=env_file):
-        result = subprocess.run(["docker-compose", "up", *compose_args])
+        result = subprocess.run(run_args)
     raise SystemExit(result.returncode)

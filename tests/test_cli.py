@@ -136,7 +136,7 @@ class TestRun:
         env_file = tmp_path / ".env"
         result = runner.invoke(
             cli,
-            ["run", "-f", str(manifest_path), "--env-file", str(env_file)],
+            ["run", "-f", str(manifest_path), "--env-file", str(env_file), "--", "echo", "hi"],
         )
         assert result.exit_code == 0
         assert not env_file.exists()  # cleaned up
