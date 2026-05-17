@@ -45,14 +45,19 @@ def init(manifest: str) -> None:
     click.echo(f"Wrote {manifest}")
 
 
+def _get_merged_secrets(manifest: str) -> dict[str, str]:
+    """Load manifest and fetch all secrets from backend merged with defaults."""
+    cfg = load_manifest(manifest)
+    backend = create_backend(cfg.backend, cfg.entry)
+    secrets = backend.get_many(cfg.secrets)
+    return {**cfg.defaults, **secrets}
+
+
 @cli.command(name="env")
 @click.option("-f", "--file", "manifest", default=DEFAULT_MANIFEST, help="Manifest path.")
 def env_cmd(manifest: str) -> None:
     """Print KEY=VALUE lines to stdout."""
-    cfg = load_manifest(manifest)
-    backend = create_backend(cfg.backend, cfg.entry)
-    secrets = backend.get_many(cfg.secrets)
-    merged = {**cfg.defaults, **secrets}
+    merged = _get_merged_secrets(manifest)
     for k, v in merged.items():
         click.echo(env_line(k, v))
 
@@ -92,10 +97,7 @@ def exec(manifest: str, command: tuple[str, ...]) -> None:
     if not command:
         click.echo("Usage: envault exec -- <command>", err=True)
         raise SystemExit(1)
-    cfg = load_manifest(manifest)
-    backend = create_backend(cfg.backend, cfg.entry)
-    secrets = backend.get_many(cfg.secrets)
-    merged = {**cfg.defaults, **secrets}
+    merged = _get_merged_secrets(manifest)
     env = {**os.environ, **merged}
     result = subprocess.run(list(command), env=env)
     raise SystemExit(result.returncode)
@@ -107,11 +109,7 @@ def exec(manifest: str, command: tuple[str, ...]) -> None:
 @click.argument("command", nargs=-1, type=click.UNPROCESSED)
 def run(manifest: str, env_file: str, command: tuple[str, ...]) -> None:
     """Write transient .env, run a command (e.g. docker-compose), cleanup on exit."""
-    cfg = load_manifest(manifest)
-    backend = create_backend(cfg.backend, cfg.entry)
-    secrets = backend.get_many(cfg.secrets)
-    merged = {**cfg.defaults, **secrets}
-
+    merged = _get_merged_secrets(manifest)
     run_args = list(command) if command else ["docker-compose", "up"]
 
     with TransientEnv(merged, path=env_file):
