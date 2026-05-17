@@ -69,5 +69,5 @@ def run_compose(
     """Write a transient .env and run docker-compose up, returning exit code."""
     args = compose_args or []
     with TransientEnv(secrets, path=env_path):
-        result = subprocess.run(["docker-compose", "up", *args])
+        result = subprocess.run(["docker", "compose", "up", *args])
         return result.returncode
