@@ -31,6 +31,12 @@ pip install -e ".[test]"
   - `envault get KEY` to peek.
   - `envault env` to list all.
 
+## Security Best Practices
+
+- **Avoid Redirection:** Never use `envault env > .env`. This creates a persistent, plain-text secret file on disk, defeating the purpose of the tool. Use `envault run` instead.
+- **Strict Mode:** By default, `envault` will exit with an error if any secret defined in your manifest is missing from the backend.
+- **Keychain Permissions:** On macOS, the first time you access a secret, the system will prompt for your password. Choose "Always Allow" to let `envault` run seamlessly in the future.
+
 ## Manifest (`envault.yaml`)
 
 ```yaml

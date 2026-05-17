@@ -47,6 +47,19 @@ class TestEnv:
         # defaults appear in output
         assert 'DEBUG="true"' in result.output or "DEBUG=true" in result.output
 
+    @patch("envault.cli.create_backend")
+    def test_env_missing_secret(
+        self, mock_cb: MagicMock, runner: CliRunner, manifest_path: Path
+    ) -> None:
+        backend = MagicMock()
+        # API_TOKEN is missing
+        backend.get_many.return_value = {"SECRET_KEY": "abc"}
+        mock_cb.return_value = backend
+        result = runner.invoke(cli, ["env", "-f", str(manifest_path)])
+        assert result.exit_code == 1
+        assert "Error: Missing secrets" in result.output
+        assert "API_TOKEN" in result.output
+
 
 class TestGet:
     @patch("envault.cli.create_backend")

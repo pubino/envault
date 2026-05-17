@@ -46,10 +46,19 @@ def init(manifest: str) -> None:
 
 
 def _get_merged_secrets(manifest: str) -> dict[str, str]:
-    """Load manifest and fetch all secrets from backend merged with defaults."""
+    """Load manifest and fetch all secrets from backend merged with defaults.
+
+    Raises SystemExit if any requested secrets are missing.
+    """
     cfg = load_manifest(manifest)
     backend = create_backend(cfg.backend, cfg.entry)
     secrets = backend.get_many(cfg.secrets)
+
+    missing = [k for k in cfg.secrets if k not in secrets]
+    if missing:
+        click.echo(f"Error: Missing secrets in backend: {', '.join(missing)}", err=True)
+        raise SystemExit(1)
+
     return {**cfg.defaults, **secrets}
 
 
