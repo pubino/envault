@@ -16,7 +16,9 @@ from envault.fmt import env_line
 from envault.runner import TransientEnv
 
 
-@click.group()
+CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
+
+@click.group(context_settings=CONTEXT_SETTINGS)
 @click.version_option(__version__, prog_name="envault")
 def cli() -> None:
     """Pull secrets from LastPass or macOS Keychain into .env files."""
