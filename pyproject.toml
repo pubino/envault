@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "envault"
-version = "0.1.2"
+version = "0.1.3"
 description = "Pull secrets from LastPass or macOS Keychain into transient .env files"
 readme = "README.md"
 license = "MIT"
