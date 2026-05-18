@@ -1,3 +1,3 @@
 """envault — pull secrets from LastPass or macOS Keychain into transient .env files."""
 
-__version__ = "0.1.4"
+__version__ = "0.1.5"
