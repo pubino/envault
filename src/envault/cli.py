@@ -121,7 +121,7 @@ def exec(manifest: str, command: tuple[str, ...]) -> None:
 def run(manifest: str, env_file: str, command: tuple[str, ...]) -> None:
     """Write transient .env, run a command (e.g. docker-compose), cleanup on exit."""
     merged = _get_merged_secrets(manifest)
-    run_args = list(command) if command else ["docker", "compose", "up"]
+    run_args = list(command) if command else ["docker-compose", "up"]
 
     with TransientEnv(merged, path=env_file):
         result = subprocess.run(run_args)
