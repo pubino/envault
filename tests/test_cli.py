@@ -8,6 +8,7 @@ from unittest.mock import patch, MagicMock
 import pytest
 from click.testing import CliRunner
 
+from envault import __version__
 from envault.cli import cli
 
 
@@ -20,7 +21,7 @@ class TestVersion:
     def test_version(self, runner: CliRunner) -> None:
         result = runner.invoke(cli, ["--version"])
         assert result.exit_code == 0
-        assert "0.1.0" in result.output
+        assert __version__ in result.output
 
 
 class TestEnv:
